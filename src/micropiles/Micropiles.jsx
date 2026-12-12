@@ -2,7 +2,7 @@ import {mergeBackup,downloadBackup} from './backup';
 import {useRef,useState} from 'react';
 import {Header} from '../components/Header';
 import {LoadDisplacementChart} from "../components/Results";
-import {times,readings,variation,chartSeries,plan,mean,number,target} from './plan';
+import {capacity,barLabel,times,readings,variation,chartSeries,plan,mean,number,target} from './plan';
 import './micro.css';
 
 const key = 'dismat.micropiles.20261211.v1';
@@ -105,6 +105,14 @@ export function Micropiles({theme,setTheme,close}) {
             value={data[f]??''} aria-invalid={f.startsWith('P') && !(number(data[f])>0)}
             onChange={e=>edit(f,e.target.value)}/></label>)}
       </div>
+      <h3>Martinetto · pressione nominale</h3>
+      <div className="micro-fields">
+        <label>Portata nominale<input inputMode="decimal" value={data.jackLoad??''} onChange={e=>edit('jackLoad',e.target.value)}/></label>
+        <label>Unità portata<select style={{margin:0,marginTop:5}} value={data.jackUnit||'kN'} onChange={e=>save(store.records.map(r=>r.id===data.id?{...r,jackUnit:e.target.value,jackLoad:''}:r))}><option>kN</option><option>t</option></select></label>
+        <label>Pressione alla portata (bar)<input inputMode="decimal" value={data.jackBar??''} onChange={e=>edit('jackBar',e.target.value)}/></label>
+      </div>
+      <p>Usa i valori abbinati dello stesso martinetto. Stima lineare da verificare con la taratura. I bar indicati non sono letture del manometro.</p>
+      <b>Pes · {barLabel(number(data.Pes),data)} ·  Pprova · {barLabel(number(data.Pprova),data)}</b>
       <h3>Zero iniziale a carico nullo · mm</h3>
       <div className="micro-fields">{[1,2,3].map(c=><label key={c}>Comparatore {c}
         <input inputMode="decimal" value={data['zero'+c]??''} onChange={e=>edit('zero'+c,e.target.value)}/>
@@ -113,21 +121,23 @@ export function Micropiles({theme,setTheme,close}) {
       <div className="micro-stats">
         <div>Gradino <b>{index+1} / {plan.length}</b></div>
         <div>Carico previsto <b>{format(target(current,data))} kN</b></div>
+        <div>Pressione teorica <b>{barLabel(target(current,data),data)}</b></div>
         <div>Terne inserite <b>{progress.reduce((a,b)=>a+b,0)} / {plan.reduce((a,_,i)=>a+times(data,i).length,0)}</b></div>
       </div>
+      {(!capacity(data)||!(number(data.jackBar)>0)) && <p>Per visualizzare i bar completa i dati del martinetto.</p>}
       <details><summary>Programma · 6 h 40 min</summary><p>Durata indicativa · 6 h 40 min, salvo prolungamenti. Ciclo 1 · scarico finale a 30′. Ciclo 2 · scarico completo a zero dopo ogni carico. Ciclo 3 · ultimo gradino di carico di 30 min, per un totale di 3 h 15 min.</p></details>
       <div className="palo-cycle-tabs">
         {[1,2,3].map(c=><button key={c} className={current.cycle===c?'is-active':''} onClick={()=>go(plan.findIndex(s=>s.cycle===c))}>
           <strong>Ciclo {c}</strong><small>{[135,70,195][c-1]} min</small></button>)}
       </div>
       <select aria-label="Gradino" value={index} onChange={e=>go(+e.target.value)}>
-        {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {progress[i]}/{times(data,i).length}</option>)}
+        {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {format(target(s,data))} kN · {barLabel(target(s,data),data)} · {progress[i]}/{times(data,i).length}</option>)}
       </select>
     </div>
-    <div className="paper">Zero iniziale (mm) · {[1,2,3].map(c=>data["zero"+c]||"—").join(" / ")}</div>
+    <div className="paper">Martinetto · {data.jackLoad||"—"} {data.jackUnit||"kN"} a {data.jackBar||"—"} bar · Zero iniziale (mm) · {[1,2,3].map(c=>data["zero"+c]||"—").join(" / ")}</div>
     {plan.map((s,i)=><section key={i} className={i===index?'sheet':'sheet paper'}>
       <div className="paper">DISMAT · Micropali · Minuta di campo · {fields.map(f=>f+' '+(data[f]||'—')+(f.startsWith('P')?' kN':'')).join(' · ')}</div>
-      <h3>Ciclo {s.cycle} · {i+1}/25 · {s.label} · {format(target(s,data))} kN</h3>
+      <h3>Ciclo {s.cycle} · {i+1}/25 · {s.label} · {format(target(s,data))} kN · {barLabel(target(s,data),data)} (teorici)</h3>
       <table><thead><tr>{['Min','C1','C2','C3','Media'].map(h=><th key={h}>{h}</th>)}</tr></thead>
         <tbody>{times(data,i).map(t=>{
           const values=readings(data,i,t);

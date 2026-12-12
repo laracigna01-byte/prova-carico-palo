@@ -1,13 +1,14 @@
 import {plan,times} from './plan.js';
 
 const format='DISMAT-Micropali-20261211';
-const fields=new Set(['Commessa','Micropalo','Data','Pes','Pprova','Note','zero1','zero2','zero3']);
+const fields=new Set(['jackLoad','jackBar','jackUnit','Commessa','Micropalo','Data','Pes','Pprova','Note','zero1','zero2','zero3']);
 const validId=id=>typeof id==='string' && /^[a-z0-9-]{1,80}$/i.test(id);
 export function encode(records){
   return JSON.stringify({format,version:1,records});
 }
 function valid(r){
   if(!validId(r?.id) || (r.origin!==undefined&&!validId(r.origin)))return false;
+  if(r.jackUnit!==undefined && !['t','kN'].includes(r.jackUnit))return false;
   const allowed=new Set(fields);
   for(const [i,s] of plan.entries()){
     const k='extra'+i;

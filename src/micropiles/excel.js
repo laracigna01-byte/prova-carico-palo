@@ -1,6 +1,9 @@
 import ExcelJS from 'exceljs';
-import {plan,number,target,variation,chartSeries,times,readings} from './plan.js';
+import {pressure,capacity,plan,number,target,variation,chartSeries,times,readings} from './plan.js';
 
+function barCell(load,data){
+  return capacity(data) && load>capacity(data)?'Oltre':pressure(load,data);
+}
 function plot(data) {
   const series=chartSeries(data);
   const points=series.flatMap(s=>s.points);
@@ -60,7 +63,7 @@ function page(book,name,widths,repeat){
 }
 export function workbook(data,chart=plot(data)){
   const book=new ExcelJS.Workbook();
-  const summary=page(book,'Minuta',[6,7,23,11,9,10,10,10,11],6);
+  const summary=page(book,'Minuta',[5,6,21,10,10,6,9,9,9,10],6);
   const id=[data.Commessa,data.Micropalo,data.Data].map(v=>v||'—').join('   /   ');
   const zeros=[1,2,3].map(c=>number(data['zero'+c]));
   const rows=plan.flatMap((step,i)=>times(data,i).map(t=>{
@@ -73,28 +76,29 @@ export function workbook(data,chart=plot(data)){
   summary(['Commessa / Micropalo / Data     '+id],'text');
   summary([['Pes','Pprova'].map(k=>k+'   '+(data[k]||'—')+' kN').join('       ')+'       Zeri C1 / C2 / C3 [mm]    '+zeros.map(v=>v??'—').join(' / ')]);
   summary([count+' / '+rows.length+' terne elaborabili    •    '+(count<rows.length?'DATI PARZIALI':'Letture complete')+'    •    Ultima terna completa per gradino, cedimenti in mm']);
-  summary(['Note    '+(data.Note||'—')],'text');
-  summary(['N.','Ciclo','Fase','kN','min','s1','s2','s3','s medio'],'head');
+  summary(['Martinetto   '+(data.jackLoad||'—')+' '+(data.jackUnit||'kN')+' a '+(data.jackBar||'—')+' bar    •    Pressioni teoriche    •    Note    '+(data.Note||'—')],'text');
+  summary(['N.','Ciclo','Fase','kN','bar','min','s1','s2','s3','s medio'],'head');
   plan.forEach((step,i)=>{
     const last=rows.filter(r=>r.i===i&&!r.raw.includes(null)).at(-1);
-    const row=summary([i+1,step.cycle,step.label,target(step,data),last?.t??null,...(last?.delta??[null,null,null]),last?.s??null]);
-    row.getCell(5).numFmt='General';
+    const row=summary([i+1,step.cycle,step.label,target(step,data),barCell(target(step,data),data),last?.t??null,...(last?.delta??[null,null,null]),last?.s??null]);
+    row.getCell(5).numFmt='0.00';row.getCell(6).numFmt='General';
   });
   summary(['CARICO E CEDIMENTO MEDIO    /    Tutte le terne elaborabili in ordine di acquisizione'],'head');
-  if(chart)book.getWorksheet('Minuta').addImage(book.addImage({base64:chart,extension:'png'}),'A33:I46');
+  if(chart)book.getWorksheet('Minuta').addImage(book.addImage({base64:chart,extension:'png'}),'A33:J46');
   else summary(['Grafico non disponibile. Verificare zeri, carichi e letture.']);
-  book.getWorksheet('Minuta').pageSetup.printArea='A1:I46';
+  book.getWorksheet('Minuta').pageSetup.printArea='A1:J46';
   for(const cycle of [1,2,3]){
-    const add=page(book,'Ciclo '+cycle,[5,17,6,9,9,9,9,9,8,8,8,12],4);
+    const add=page(book,'Ciclo '+cycle,[4,15,5,9,9,9,9,9,9,8,8,8,12],4);
     add(['DISMAT    /    MICROPALI     •     CICLO '+cycle+'     /     '+id],'title');
     add(['C1–C3 = letture in mm     •     s = cedimento medio in mm     •     Δ = variazione assoluta a 15 min, limite 0,025 mm']);
-    add(['Le celle vuote indicano dati mancanti o confronti non applicabili. Valori e grafico fotografano i dati al momento dell’esportazione.'],'text');
-    add(['N.','Fase','min','kN','C1','C2','C3','s','Δ1','Δ2','Δ3','Verifica'],'head');
+    add(['Bar teorici. Celle vuote per dati mancanti o non applicabili. Valori e grafico fotografano i dati al momento dell’esportazione.'],'text');
+    add(['N.','Fase','min','kN','bar','C1','C2','C3','s','Δ1','Δ2','Δ3','Verifica'],'head');
     for(const {step,i,t,raw,load,s} of rows.filter(r=>r.step.cycle===cycle)){
       const checks=[1,2,3].map(c=>variation(data,i,t,c));
       const status=t<15?'':checks.includes(null)?'Incompleto':checks.every(c=>c.within)?'Entro':'Oltre';
-      const row=add([i+1,step.label.replace('Carico · ','C ').replace('Scarico · ','S '),t,load,...raw,s,...checks.map(c=>c?.delta??null),status]);
-      if(status==='Oltre')row.getCell(12).font={bold:true,color:{argb:'FFB03020'},size:8};
+      const row=add([i+1,step.label.replace('Carico · ','C ').replace('Scarico · ','S '),t,load,barCell(load,data),...raw,s,...checks.map(c=>c?.delta??null),status]);
+      row.getCell(5).numFmt='0.00';
+      if(status==='Oltre')row.getCell(13).font={bold:true,color:{argb:'FFB03020'},size:8};
     }
   }
   return book;

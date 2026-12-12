@@ -51,7 +51,7 @@ export function chartSeries(data, compare=false) {
       const values = zero.map((z,j)=>number(data[[i,t,j+1]]));
       if (values.includes(null)) continue;
       const delta = values.map((v,j)=>zero[j]-v);
-      const point = {name:'G'+(i+1)+' · '+step.label+' · '+t+' min',x,y:delta.reduce((a,b)=>a+b,0)/3};
+      const point = {pressure:pressure(x,data),name:'G'+(i+1)+' · '+step.label+' · '+t+' min',x,y:delta.reduce((a,b)=>a+b,0)/3};
       if (compare) series.forEach((s,j)=>s.points.push({...point,y:delta[j]}));
       else points.push(point);
       previous = point;
@@ -75,4 +75,21 @@ export function times(data,i) {
 }
 export function readings(data,i,t) {
   return [1,2,3].map(c=>data[[i,t,c]] ?? '');
+}
+
+// Linear nominal conversion. Never extrapolate above the rated pair.
+export function capacity(data){
+  const value=number(data.jackLoad);
+  const kn=data.jackUnit==='t'?Number((value*9.81).toFixed(9)):value;
+  return value>0 && Number.isFinite(kn) && kn>0 ? kn : null;
+}
+export function pressure(load,data){
+  const limit=capacity(data), bar=number(data.jackBar);
+  if(!limit || !(bar>0) || load==null || load<0 || load>limit)return null;
+  return Math.round(load/limit*bar*100)/100;
+}
+export function barLabel(load,data){
+  if(load!=null && capacity(data) && load>capacity(data))return 'Fuori portata';
+  const value=pressure(load,data);
+  return value==null?'— bar':value.toFixed(2).replace('.',',')+' bar';
 }
