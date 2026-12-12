@@ -31,3 +31,5 @@
 .micro-jump{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:7px;margin-bottom:12px}
 .micro-jump button{background:transparent;color:inherit;padding:9px 3px;border:1px solid #8794a677;border-radius:7px;cursor:pointer}
 .micro .micro-jump button[aria-pressed=true],body .micro button.xlsx{background:#ffcf47;color:#211d0e;font-weight:700;border:0;border-radius:9px;padding:10px;cursor:pointer}
+.micro .micro-backup button{flex:1 1 155px;min-height:44px;font-weight:650;color:inherit;background:#8399b524;border:1px solid #8794a680}
+.micro .micro-backup button:hover{border-color:#e7ad20}

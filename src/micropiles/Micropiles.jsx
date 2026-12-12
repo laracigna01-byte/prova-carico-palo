@@ -1,4 +1,5 @@
-import {useState} from 'react';
+import {mergeBackup,downloadBackup} from './backup';
+import {useRef,useState} from 'react';
 import {Header} from '../components/Header';
 import {LoadDisplacementChart} from "../components/Results";
 import {times,readings,variation,chartSeries,plan,mean,number,target} from './plan';
@@ -18,6 +19,30 @@ function load() {
 }
 export function Micropiles({theme,setTheme,close}) {
   const [store,setStore] = useState(load);
+  const picker=useRef(null);
+  const [message,notify]=useState('');
+  async function restore(event){
+    const file=event.target.files?.[0];
+    event.target.value='';
+    if(!file)return;
+    const before=localStorage.getItem(key);
+    let result;
+    try {
+      result=mergeBackup(store.records,await file.text());
+    } catch {
+      return notify('File non valido. Seleziona un JSON esportato da Micropali. Archivio invariato.');
+    }
+    if(!result.added)return notify('Prove già presenti. Nessun duplicato aggiunto.');
+    try {
+      if(localStorage.getItem(key)!==before || (before && JSON.stringify(store.records)!==before))
+        return notify('Archivio modificato. Riapri Micropali prima di importare.');
+      localStorage.setItem(key,JSON.stringify(result.records));
+    } catch {
+      return notify('Salvataggio non riuscito. Controlla lo spazio disponibile. Archivio invariato.');
+    }
+    setStore({records:result.records});select(0);go(0);
+    notify('Prove importate: '+result.added+' · di cui copie per modifiche: '+result.copies+' · già presenti: '+result.skipped);
+  }
   const [selected,select] = useState(0);
   const [index,go] = useState(0);
   const data = store.records[selected];
@@ -62,8 +87,15 @@ export function Micropiles({theme,setTheme,close}) {
     <div className="screen">
       {store.error || store.blocked ? <p role="alert" className="warning-box">Salvataggio non disponibile. Stampa prima di uscire.</p> :
         <p>Archivio Micropali · salvataggio automatico solo su questo browser</p>}
+      <div className="row-actions micro-backup">
+        <input hidden ref={picker} type="file" accept=".json,application/json" onChange={restore}/>
+        <button disabled={store.blocked||store.error} onClick={()=>picker.current.click()}>Importa JSON</button>
+        <button onClick={()=>downloadBackup([data],[data.Commessa,data.Micropalo,data.id.slice(0,6)].filter(Boolean).join('-'))}>Esporta prova JSON</button>
+        <button onClick={()=>downloadBackup(store.records,'Archivio')}>Esporta archivio JSON</button>
+      </div>
+      {message && <p role="status">{message}</p>}
       <select aria-label="Archivio micropali" value={selected} onChange={e=>{select(+e.target.value);go(0)}}>
-        {store.records.map((r,i)=><option key={r.id} value={i}>{[r.Commessa,r.Micropalo,r.Data,r.id.slice(0,6)].filter(Boolean).join(' · ')}</option>)}
+        {store.records.map((r,i)=><option key={r.id} value={i}>{r.origin?"Copia · ":""}{[r.Commessa,r.Micropalo,r.Data,r.id.slice(0,6)].filter(Boolean).join(' · ')}</option>)}
       </select>
       <details className="micro-setup" open>
       <summary>Dati prova e zero iniziale</summary>
