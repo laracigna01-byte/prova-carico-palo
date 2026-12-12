@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {plan,mean,target} from '../src/micropiles/plan.js';
+import {plan,mean,target,chartSeries} from '../src/micropiles/plan.js';
 test('Micropali - tempi e carichi per ciclo',()=>{
   const cycles=[1,2,3].map(c=>plan.filter(s=>s.cycle===c));
   assert.deepEqual(cycles.map(rows=>rows.reduce((n,s)=>n+s.times.at(-1),0)),[135,70,195]);
@@ -10,4 +10,13 @@ test('Micropali - tempi e carichi per ciclo',()=>{
   assert.equal(target(plan[0],{}),null);
   assert.equal(mean(['0','-1,5','3']),0.5);
   assert.equal(mean(['','1','2']),null);
+});
+test('Micropali - baseline, tempi e serie',()=>{
+ const data={Pes:120,Pprova:180,zero1:10,zero2:10,zero3:10};
+ for(const i of [0,7,13]) for(const c of [1,2,3]) data[[i,2,c]]=10-c;
+ const curves=chartSeries(data);
+ assert.deepEqual(curves.map(s=>s.points.at(-1).x),[30,40,20]);
+ assert.equal(curves[0].points[1].y,2);
+ assert.equal(chartSeries(data,true)[2].points[1].y,3);
+ assert.equal(chartSeries({...data,zero1:''})[0].points.length,0);
 });

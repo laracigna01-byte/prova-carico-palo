@@ -19,3 +19,4 @@
  .micro h3{margin:6px 0}
  .micro td,.micro th{padding:3px}
 }
+.micro .chart-box{break-inside:avoid}

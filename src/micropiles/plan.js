@@ -33,3 +33,29 @@ export function mean(values) {
   const nums = values.map(number);
   return nums.length === 3 && !nums.includes(null) ? nums.reduce((a,b)=>a+b,0)/3 : null;
 }
+
+export function chartSeries(data, compare=false) {
+  const series = [1,2,3].map(n=>({name:(compare?'Comparatore ':'Ciclo ')+n,points:[]}));
+  const zero = [1,2,3].map(c=>number(data['zero'+c]));
+  if (zero.includes(null)) return series;
+  const origin = {name:'Zero iniziale',x:0,y:0};
+  series.forEach((s,i)=>{if(compare || i===0) s.points.push(origin)});
+  let previous;
+  plan.forEach((step,i)=>{
+    const x = target(step,data);
+    const points = series[step.cycle-1].points;
+    if (!compare && !points.length && previous?.x===0) points.push(previous);
+    previous = null;
+    if (x===null) return;
+    for (const t of [...step.times,...(data['extra'+i]||[])]) {
+      const values = zero.map((z,j)=>number(data[[i,t,j+1]]));
+      if (values.includes(null)) continue;
+      const delta = values.map((v,j)=>zero[j]-v);
+      const point = {name:'G'+(i+1)+' · '+step.label+' · '+t+' min',x,y:delta.reduce((a,b)=>a+b,0)/3};
+      if (compare) series.forEach((s,j)=>s.points.push({...point,y:delta[j]}));
+      else points.push(point);
+      previous = point;
+    }
+  });
+  return series;
+}

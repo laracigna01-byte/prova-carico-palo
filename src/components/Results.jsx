@@ -20,8 +20,7 @@ function Tip({ active, payload, compare = false }) {
     <div className="tip">
       <b>{p.name}</b>
       <br />
-      Pressione {fmt(p.pressure, 2)} bar
-      <br />
+      {p.pressure != null && <>Pressione {fmt(p.pressure, 2)} bar<br /></>}
       Cedimento {fmt(p.y, 3)} mm
       <br />
       Carico {fmt(p.x, 2)} {compare ? "kN" : "daN"}
@@ -30,9 +29,10 @@ function Tip({ active, payload, compare = false }) {
 }
 
 export function LoadDisplacementChart({ result, compare = false }) {
-  const points = compare ? (result.chartAll || []) : [...(result.chartExercise || []), ...(result.chartTest || [])];
+  const series = result.series;
+  const points = series ? series.flatMap(s=>s.points) : compare ? (result.chartAll || []) : [...(result.chartExercise || []), ...(result.chartTest || [])];
   const maxLoad = Math.max(0, ...points.map(p => Number(p.x) || 0));
-  const step = maxLoad <= 5000 ? 1000 : maxLoad <= 10000 ? 2000 : 5000;
+  const step = series ? Math.max(1,Math.ceil(maxLoad/4)) : maxLoad <= 5000 ? 1000 : maxLoad <= 10000 ? 2000 : 5000;
   const axisMax = Math.max(step, Math.ceil(maxLoad / step) * step);
   const ticks = Array.from({ length: Math.round(axisMax / step) + 1 }, (_, i) => i * step);
   return (
@@ -75,7 +75,11 @@ export function LoadDisplacementChart({ result, compare = false }) {
         <Tooltip content={<Tip compare={compare} />} />
         <Legend />
 
-        {compare ? (
+        {series ? series.map(({name,points},i)=>{
+          const color = [T.cycle1,T.cycle2,T.accentOrange][i];
+          return <Scatter key={name} name={name} data={points} line={{stroke:color,strokeWidth:2}}
+            isAnimationActive={false} fill={color}/>;
+        }) : compare ? (
           <>
         <Scatter
           name="Comparatore 1"

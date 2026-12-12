@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Header} from '../components/Header';
-import {plan,mean,number,target} from './plan';
+import {LoadDisplacementChart} from "../components/Results";
+import {chartSeries,plan,mean,number,target} from './plan';
 import './micro.css';
 
 const key = 'dismat.micropiles.20261211.v1';
@@ -26,6 +27,8 @@ export function Micropiles({theme,setTheme,close}) {
   const [selected,select] = useState(0);
   const [index,go] = useState(0);
   const data = store.records[selected];
+  const [compare,setCompare] = useState(false);
+  const series = chartSeries(data,compare);
   const current = plan[index];
   function save(records) {
     try {
@@ -63,6 +66,10 @@ export function Micropiles({theme,setTheme,close}) {
             value={data[f]??''} aria-invalid={f.startsWith('P') && !(number(data[f])>0)}
             onChange={e=>edit(f,e.target.value)}/></label>)}
       </div>
+      <h3>Zero iniziale a carico nullo · mm</h3>
+      <div className="micro-fields">{[1,2,3].map(c=><label key={c}>Comparatore {c}
+        <input inputMode="decimal" value={data['zero'+c]??''} onChange={e=>edit('zero'+c,e.target.value)}/>
+      </label>)}</div>
       <p>Schema da confermare · 6 h 40 min dalle letture, 6 h 55 min nel riepilogo. Ciclo 1 con scarico finale a 30′. Ciclo 2 con ritorni a zero ipotizzati. Ciclo 3 con 195′ elencati e 210′ dichiarati.</p>
       <div className="palo-cycle-tabs">
         {[1,2,3].map(c=><button key={c} className={current.cycle===c?'is-active':''} onClick={()=>go(plan.findIndex(s=>s.cycle===c))}>
@@ -72,6 +79,7 @@ export function Micropiles({theme,setTheme,close}) {
         {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {times(data,i).filter(t=>mean(readings(data,i,t))!==null).length}/{times(data,i).length}</option>)}
       </select>
     </div>
+    <div className="paper">Zero iniziale (mm) · {[1,2,3].map(c=>data["zero"+c]||"—").join(" / ")}</div>
     {plan.map((s,i)=><section key={i} className={i===index?'sheet':'sheet paper'}>
       <div className="paper">DISMAT · Micropali · Minuta di campo · {fields.map(f=>f+' '+(data[f]||'—')+(f.startsWith('P')?' kN':'')).join(' · ')}</div>
       <h3>Ciclo {s.cycle} · {i+1}/25 · {s.label} · {format(target(s,data))} kN</h3>
@@ -97,5 +105,14 @@ export function Micropiles({theme,setTheme,close}) {
       </div>
       <p>Stabilizzazione e fine prova a cura del tecnico. Nessun arresto automatico o calcolo di Plim. Le righe aggiunte non modificano i tempi indicativi.</p>
     </div>
+    <section className="chart-box">
+      <div className="chart-title"><b>Carico e cedimento · {compare?'Comparatori':'Media per ciclo'}</b>
+        <span>Zero iniziale meno lettura. Solo terne complete con carico definito. Le linee collegano i punti disponibili.</span>
+      </div>
+      <div className="row-actions screen"><button onClick={()=>setCompare(!compare)}>{compare?'Mostra cicli':'Confronta comparatori'}</button></div>
+      {series.some(s=>s.points.some(p=>p.name!=='Zero iniziale')) ?
+        <div className="chart"><LoadDisplacementChart result={{series}} compare /></div> :
+        <p className="empty">Inserisci gli zeri, il carico e una terna di letture per visualizzare il grafico.</p>}
+    </section>
   </main>
 }
