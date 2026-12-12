@@ -69,3 +69,10 @@ export function variation(data, index, minute, comparator) {
   const tolerance = Number.EPSILON * Math.max(1,Math.abs(start),Math.abs(end));
   return {delta, within: delta <= 0.025 + tolerance};
 }
+
+export function times(data,i) {
+  return [...plan[i].times,...(data['extra'+i] || [])];
+}
+export function readings(data,i,t) {
+  return [1,2,3].map(c=>data[[i,t,c]] ?? '');
+}

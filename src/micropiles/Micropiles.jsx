@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Header} from '../components/Header';
 import {LoadDisplacementChart} from "../components/Results";
-import {variation,chartSeries,plan,mean,number,target} from './plan';
+import {times,readings,variation,chartSeries,plan,mean,number,target} from './plan';
 import './micro.css';
 
 const key = 'dismat.micropiles.20261211.v1';
@@ -16,12 +16,6 @@ function load() {
   } catch { /* Preserve unreadable drafts. */ }
   return {records:[blank()], blocked:true};
 }
-function times(data,i) {
-  return [...plan[i].times,...(data['extra'+i] || [])];
-}
-function readings(data,i,t) {
-  return [1,2,3].map(c=>data[[i,t,c]] ?? '');
-}
 export function Micropiles({theme,setTheme,close}) {
   const [store,setStore] = useState(load);
   const [selected,select] = useState(0);
@@ -30,6 +24,17 @@ export function Micropiles({theme,setTheme,close}) {
   const [compare,setCompare] = useState(false);
   const series = chartSeries(data,compare);
   const current = plan[index];
+  const [busy,setBusy] = useState(false);
+  const progress=plan.map((_,i)=>times(data,i).filter(t=>mean(readings(data,i,t))!==null).length);
+  async function exportExcel(){
+    setBusy(true);
+    try {
+      const {download}=await import('./excel.js');
+      await download(data);
+    } catch {
+      window.alert("Esportazione Excel non riuscita. Le letture restano nella scheda.");
+    } finally {setBusy(false)}
+  }
   function save(records) {
     try {
       if (store.blocked) throw Error();
@@ -52,6 +57,7 @@ export function Micropiles({theme,setTheme,close}) {
     <nav className="palo-quick-nav">
       <button onClick={close}>← Palo</button>
       <button onClick={()=>{save([blank(),...store.records]);select(0);go(0)}}>+ Nuova prova</button>
+      <button className="xlsx" disabled={busy} onClick={exportExcel}>{busy?'Preparazione…':'Minuta Excel'}</button>
       <button onClick={()=>window.print()}>Stampa / PDF · tutti i cicli</button>
     </nav>
     <div className="screen">
@@ -60,6 +66,8 @@ export function Micropiles({theme,setTheme,close}) {
       <select aria-label="Archivio micropali" value={selected} onChange={e=>{select(+e.target.value);go(0)}}>
         {store.records.map((r,i)=><option key={r.id} value={i}>{[r.Commessa,r.Micropalo,r.Data,r.id.slice(0,6)].filter(Boolean).join(' · ')}</option>)}
       </select>
+      <details className="micro-setup" open>
+      <summary>Dati prova e zero iniziale</summary>
       <div className="micro-fields">
         {fields.map(f=><label key={f}>{f}{f.startsWith('P')?' (kN)':''}
           <input type={f==='Data'?'date':'text'} inputMode={f.startsWith('P')?'decimal':undefined}
@@ -70,13 +78,19 @@ export function Micropiles({theme,setTheme,close}) {
       <div className="micro-fields">{[1,2,3].map(c=><label key={c}>Comparatore {c}
         <input inputMode="decimal" value={data['zero'+c]??''} onChange={e=>edit('zero'+c,e.target.value)}/>
       </label>)}</div>
-      <p>Durata indicativa · 6 h 40 min, salvo prolungamenti. Ciclo 1 · scarico finale a 30′. Ciclo 2 · scarico completo a zero dopo ogni carico. Ciclo 3 · ultimo gradino di carico di 30 min, per un totale di 3 h 15 min.</p>
+      </details>
+      <div className="micro-stats">
+        <div>Gradino <b>{index+1} / {plan.length}</b></div>
+        <div>Carico previsto <b>{format(target(current,data))} kN</b></div>
+        <div>Terne inserite <b>{progress.reduce((a,b)=>a+b,0)} / {plan.reduce((a,_,i)=>a+times(data,i).length,0)}</b></div>
+      </div>
+      <details><summary>Programma · 6 h 40 min</summary><p>Durata indicativa · 6 h 40 min, salvo prolungamenti. Ciclo 1 · scarico finale a 30′. Ciclo 2 · scarico completo a zero dopo ogni carico. Ciclo 3 · ultimo gradino di carico di 30 min, per un totale di 3 h 15 min.</p></details>
       <div className="palo-cycle-tabs">
         {[1,2,3].map(c=><button key={c} className={current.cycle===c?'is-active':''} onClick={()=>go(plan.findIndex(s=>s.cycle===c))}>
           <strong>Ciclo {c}</strong><small>{[135,70,195][c-1]} min</small></button>)}
       </div>
       <select aria-label="Gradino" value={index} onChange={e=>go(+e.target.value)}>
-        {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {times(data,i).filter(t=>mean(readings(data,i,t))!==null).length}/{times(data,i).length}</option>)}
+        {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {progress[i]}/{times(data,i).length}</option>)}
       </select>
     </div>
     <div className="paper">Zero iniziale (mm) · {[1,2,3].map(c=>data["zero"+c]||"—").join(" / ")}</div>
@@ -114,6 +128,13 @@ export function Micropiles({theme,setTheme,close}) {
         <button className="ghost" onClick={addTime}>+ Lettura</button>
         <button disabled={index===plan.length-1} onClick={()=>go(index+1)}>Successivo →</button>
       </div>
+      <details className="micro-setup"><summary>Elaborazioni · 25 gradini</summary>
+        <p>La minuta A4 riporta l’ultima terna completa di ogni gradino. I tre fogli di dettaglio includono anche le letture aggiunte. Per aggiornare il grafico dopo una modifica, riesporta la prova.</p>
+        <div className="micro-jump">{plan.map((s,i)=><button key={i} aria-pressed={i===index} onClick={()=>go(i)}>
+          <b>{i+1}</b> · {progress[i]}/{times(data,i).length}
+        </button>)}</div>
+        <button className="xlsx" disabled={busy} onClick={exportExcel}>Scarica minuta Excel</button>
+      </details>
       <p>Stabilizzazione e fine prova a cura del tecnico. Nessun arresto automatico o calcolo di Plim. Le righe aggiunte non modificano i tempi indicativi.</p>
     </div>
     <section className="chart-box">

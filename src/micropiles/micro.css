@@ -20,3 +20,14 @@
  .micro td,.micro th{padding:3px}
 }
 .micro .chart-box{break-inside:avoid}
+.micro .micro-setup{border:1px solid #8794a655;padding:14px;border-radius:12px;margin:12px 0}
+.micro summary{cursor:pointer;font-weight:650;padding:6px 0}
+.micro .micro-fields{margin-top:10px}
+.micro .micro-fields label{font-size:13px}
+.micro .micro-fields input{margin-top:5px}
+.micro-stats{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.micro-stats div{flex:1;background:#8698b217;border-radius:10px;padding:12px;font-size:13px}
+.micro-stats b{display:block;font-size:18px;margin-top:5px}
+.micro-jump{display:grid;grid-template-columns:repeat(auto-fit,minmax(85px,1fr));gap:7px;margin-bottom:12px}
+.micro-jump button{background:transparent;color:inherit;padding:9px 3px;border:1px solid #8794a677;border-radius:7px;cursor:pointer}
+.micro .micro-jump button[aria-pressed=true],body .micro button.xlsx{background:#ffcf47;color:#211d0e;font-weight:700;border:0;border-radius:9px;padding:10px;cursor:pointer}
