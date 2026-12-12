@@ -1,6 +1,6 @@
 import { useAuth } from "../security/AuthContext";
 
-export function Header({ theme, setTheme, micro = false }) {
+export function Header({ theme, setTheme, micro = false, onSwitch }) {
   const { logout } = useAuth();
 
   return (
@@ -15,7 +15,9 @@ export function Header({ theme, setTheme, micro = false }) {
 
       <div className="header-title">
         <b>{micro ? "Prova di carico su micropalo" : "Prova di carico statica assiale su palo"}</b>
-        <span>{micro ? "Visita di collaudo 2 · 11 dicembre 2026" : "Acquisizione letture · prova su minuta · PDF responsive con foto e grafico"}</span>
+        <button type="button" className="switch-test" onClick={()=>{onSwitch();window.scrollTo(0,0)}}>
+          {micro ? "← Torna a Palo" : "Passa a Micropali →"}
+        </button>
       </div>
 
       <div className="header-actions">

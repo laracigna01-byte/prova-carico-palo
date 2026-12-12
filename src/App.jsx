@@ -333,11 +333,11 @@ function duplicateRecord(record) {
   >
     {microOpen ? <Micropiles theme={theme} setTheme={setTheme} close={()=>setMicroOpen(false)}/> : officeOpen ? <PaloElaborazioni archive={archive} current={{data,readings,photo}} onClose={()=>setOfficeOpen(false)}/> : <main className="app-shell">
       <Header
+        onSwitch={()=>setMicroOpen(true)}
         theme={theme}
         setTheme={setTheme}
       />
       <nav className="palo-quick-nav" aria-label="Vai a una sezione">
-        <button type="button" onClick={()=>setMicroOpen(true)}>Micropali · 3 cicli</button>
         <button type="button" onClick={()=>setOfficeOpen(true)}>Elaborazioni</button>
         <button type="button" onClick={() => scrollToArea("palo-dati")}>Dati prova</button>
         <button type="button" onClick={goToReadings}>Letture</button>

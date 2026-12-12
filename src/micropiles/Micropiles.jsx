@@ -53,9 +53,8 @@ export function Micropiles({theme,setTheme,close}) {
     edit('extra'+index,[...(data['extra'+index]||[]),t]);
   }
   return <main className="app-shell micro">
-    <Header micro {...{theme,setTheme}}/>
+    <Header micro onSwitch={close} {...{theme,setTheme}}/>
     <nav className="palo-quick-nav">
-      <button onClick={close}>← Palo</button>
       <button onClick={()=>{save([blank(),...store.records]);select(0);go(0)}}>+ Nuova prova</button>
       <button className="xlsx" disabled={busy} onClick={exportExcel}>{busy?'Preparazione…':'Minuta Excel'}</button>
       <button onClick={()=>window.print()}>Stampa / PDF · tutti i cicli</button>
