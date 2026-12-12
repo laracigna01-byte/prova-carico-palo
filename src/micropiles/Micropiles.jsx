@@ -8,7 +8,7 @@ import './micro.css';
 const key = 'dismat.micropiles.20261211.v1';
 const fields = ['Commessa','Micropalo','Data','Pes','Pprova','Note'];
 const format = value => value == null ? '—' : value.toFixed(3).replace('.',',');
-const blank = () => ({id:crypto.randomUUID()});
+const blank = () => ({id:crypto.randomUUID(),jackLoad:'30',jackUnit:'t',jackBar:'700'});
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(key));
@@ -28,7 +28,7 @@ export function Micropiles({theme,setTheme,close}) {
     const before=localStorage.getItem(key);
     let result;
     try {
-      result=mergeBackup(store.records,await file.text());
+      result=mergeBackup(before===null ? [] : store.records,await file.text());
     } catch {
       return notify('File non valido. Seleziona un JSON esportato da Micropali. Archivio invariato.');
     }
@@ -111,7 +111,7 @@ export function Micropiles({theme,setTheme,close}) {
         <label>Unità portata<select style={{margin:0,marginTop:5}} value={data.jackUnit||'kN'} onChange={e=>save(store.records.map(r=>r.id===data.id?{...r,jackUnit:e.target.value,jackLoad:''}:r))}><option>kN</option><option>t</option></select></label>
         <label>Pressione alla portata (bar)<input inputMode="decimal" value={data.jackBar??''} onChange={e=>edit('jackBar',e.target.value)}/></label>
       </div>
-      <p>Usa i valori abbinati dello stesso martinetto. Stima lineare da verificare con la taratura. I bar indicati non sono letture del manometro.</p>
+      <p>Verifica portata e pressione del martinetto prima della prova. I valori iniziali di 30 t e 700 bar sono modificabili. Stima lineare da verificare con la taratura. I bar indicati non sono letture del manometro.</p>
       <b>Pes · {barLabel(number(data.Pes),data)} ·  Pprova · {barLabel(number(data.Pprova),data)}</b>
       <h3>Zero iniziale a carico nullo · mm</h3>
       <div className="micro-fields">{[1,2,3].map(c=><label key={c}>Comparatore {c}
