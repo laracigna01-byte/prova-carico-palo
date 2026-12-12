@@ -70,7 +70,7 @@ export function Micropiles({theme,setTheme,close}) {
       <div className="micro-fields">{[1,2,3].map(c=><label key={c}>Comparatore {c}
         <input inputMode="decimal" value={data['zero'+c]??''} onChange={e=>edit('zero'+c,e.target.value)}/>
       </label>)}</div>
-      <p>Schema da confermare · 6 h 40 min dalle letture, 6 h 55 min nel riepilogo. Ciclo 1 con scarico finale a 30′. Ciclo 2 con ritorni a zero ipotizzati. Ciclo 3 con 195′ elencati e 210′ dichiarati.</p>
+      <p>Durata indicativa · 6 h 40 min, salvo prolungamenti. Ciclo 1 · scarico finale a 30′. Ciclo 2 · scarico completo a zero dopo ogni carico. Ciclo 3 · ultimo gradino di carico di 30 min, per un totale di 3 h 15 min.</p>
       <div className="palo-cycle-tabs">
         {[1,2,3].map(c=><button key={c} className={current.cycle===c?'is-active':''} onClick={()=>go(plan.findIndex(s=>s.cycle===c))}>
           <strong>Ciclo {c}</strong><small>{[135,70,195][c-1]} min</small></button>)}
