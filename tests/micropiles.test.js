@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {plan,mean,target,chartSeries} from '../src/micropiles/plan.js';
+import {plan,mean,target,chartSeries,variation} from '../src/micropiles/plan.js';
 test('Micropali - tempi e carichi per ciclo',()=>{
   const cycles=[1,2,3].map(c=>plan.filter(s=>s.cycle===c));
   assert.deepEqual(cycles.map(rows=>rows.reduce((n,s)=>n+s.times.at(-1),0)),[135,70,195]);
@@ -19,4 +19,13 @@ test('Micropali - baseline, tempi e serie',()=>{
  assert.equal(curves[0].points[1].y,2);
  assert.equal(chartSeries(data,true)[2].points[1].y,3);
  assert.equal(chartSeries({...data,zero1:''})[0].points.length,0);
+});
+test('Micropali - variazione assoluta a 15 minuti per singolo comparatore',()=>{
+ const d={'0,0,1':'10','0,15,1':'10,025','0,30,1':'9.999','0,0,2':'0','0,15,2':'-0.026'};
+ assert.equal(variation(d,0,15,1).within,true);
+ assert.equal(variation(d,0,30,1).within,false);
+ assert.equal(variation(d,0,15,2).within,false);
+ assert.equal(variation(d,0,15,3),null);
+ assert.equal(variation(d,1,15,1),null);
+ assert.equal(variation(d,0,5,1),null);
 });

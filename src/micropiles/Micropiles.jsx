@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {Header} from '../components/Header';
 import {LoadDisplacementChart} from "../components/Results";
-import {chartSeries,plan,mean,number,target} from './plan';
+import {variation,chartSeries,plan,mean,number,target} from './plan';
 import './micro.css';
 
 const key = 'dismat.micropiles.20261211.v1';
@@ -95,6 +95,17 @@ export function Micropiles({theme,setTheme,close}) {
                 inputs[inputs.indexOf(e.target)+1]?.focus();
               }}}/>}</td>)}<td>{format(mean(values))}</td></tr>
         })}</tbody></table>
+      {times(data,i).filter(t=>t>=15).map(t=>{
+        const checks=[1,2,3].map(c=>variation(data,i,t,c));
+        return <div key={t} style={{paddingBlock:6,fontSize:14}}>
+          <b>Δ {t-15}–{t}′ · limite 0,025 mm per comparatore</b>
+          <div>{checks.map((v,j)=>'C'+(j+1)+' '+(v===null?'—':
+            v.delta.toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:8})+
+            (v.within?' ✓':' oltre soglia'))).join(' · ')}</div>
+          {checks.includes(null)?'Confronto incompleto':checks.every(v=>v.within)?
+            'Tutti entro soglia':'Soglia superata'}
+        </div>;
+      })}
       <small>Letture e media in mm · tempi dal principio del gradino</small>
     </section>)}
     <div className="screen">

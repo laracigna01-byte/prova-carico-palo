@@ -59,3 +59,13 @@ export function chartSeries(data, compare=false) {
   });
   return series;
 }
+
+// Compare readings within a single constant-load stage only.
+export function variation(data, index, minute, comparator) {
+  const end = number(data[[index, minute, comparator]]);
+  const start = number(data[[index, minute-15, comparator]]);
+  if (minute < 15 || end === null || start === null) return null;
+  const delta = Math.abs(end-start);
+  const tolerance = Number.EPSILON * Math.max(1,Math.abs(start),Math.abs(end));
+  return {delta, within: delta <= 0.025 + tolerance};
+}
