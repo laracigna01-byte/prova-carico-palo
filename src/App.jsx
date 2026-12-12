@@ -1,3 +1,4 @@
+import { Micropiles } from "./micropiles/Micropiles";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "./App.css";
 import { Header } from "./components/Header";
@@ -18,6 +19,7 @@ import { listTests, nextReportId, updateReportCounter, loadServerTests, syncServ
 import { LoginGate } from "./security/LoginGate";
 export default function App() {
   const [data, setData] = useState(DEFAULT_PROJECT);
+  const [microOpen, setMicroOpen] = useState(false);
   const [officeOpen, setOfficeOpen] = useState(false);
   const [readings, setReadings] = useState(initialReadings);
   const [photo, setPhoto] = useState([]);
@@ -329,12 +331,13 @@ function duplicateRecord(record) {
     appName="Sistema Gestione Prove DISMAT"
     moduleName="Prova di carico su palo"
   >
-    {officeOpen ? <PaloElaborazioni archive={archive} current={{data,readings,photo}} onClose={()=>setOfficeOpen(false)}/> : <main className="app-shell">
+    {microOpen ? <Micropiles theme={theme} setTheme={setTheme} close={()=>setMicroOpen(false)}/> : officeOpen ? <PaloElaborazioni archive={archive} current={{data,readings,photo}} onClose={()=>setOfficeOpen(false)}/> : <main className="app-shell">
       <Header
         theme={theme}
         setTheme={setTheme}
       />
       <nav className="palo-quick-nav" aria-label="Vai a una sezione">
+        <button type="button" onClick={()=>setMicroOpen(true)}>Micropali · 3 cicli</button>
         <button type="button" onClick={()=>setOfficeOpen(true)}>Elaborazioni</button>
         <button type="button" onClick={() => scrollToArea("palo-dati")}>Dati prova</button>
         <button type="button" onClick={goToReadings}>Letture</button>

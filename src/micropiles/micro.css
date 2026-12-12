@@ -1,0 +1,21 @@
+.micro{max-width:1060px}
+.micro .paper{display:none}
+.micro-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.micro input,.micro select{width:100%;min-width:0;padding:10px 4px;color:inherit;background:#78889912;border:1px solid #8794a680;border-radius:8px;font-size:16px}
+.micro select{margin:12px 0}
+.micro option{color:#172130;background:white}
+.micro [aria-invalid=true]{border-color:#e69527}
+.micro .sheet{border:1px solid #8898aa60;border-radius:12px;padding:12px}
+.micro table{table-layout:fixed;font-variant-numeric:tabular-nums}
+.micro td,.micro th{padding:5px 2px;text-align:center;white-space:normal;overflow-wrap:anywhere}
+.micro th:first-child{width:13%}
+.micro button:disabled{opacity:.45}
+.micro p{font-size:14px;line-height:1.55}
+@media print{
+ body:has(.micro),.micro *{background:white!important;color:black!important}
+ .micro .screen,.micro header,.micro nav{display:none!important}
+ .micro .paper{display:block;font-size:10pt;overflow-wrap:anywhere}
+ .micro .sheet{break-inside:avoid;margin-bottom:10px}
+ .micro h3{margin:6px 0}
+ .micro td,.micro th{padding:3px}
+}

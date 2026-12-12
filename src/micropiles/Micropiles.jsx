@@ -1,0 +1,101 @@
+import {useState} from 'react';
+import {Header} from '../components/Header';
+import {plan,mean,number,target} from './plan';
+import './micro.css';
+
+const key = 'dismat.micropiles.20261211.v1';
+const fields = ['Commessa','Micropalo','Data','Pes','Pprova','Note'];
+const format = value => value == null ? '—' : value.toFixed(3).replace('.',',');
+const blank = () => ({id:crypto.randomUUID()});
+function load() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved === null) return {records:[blank()]};
+    if (saved?.length && saved.every(item=>item.id)) return {records:saved};
+  } catch { /* Preserve unreadable drafts. */ }
+  return {records:[blank()], blocked:true};
+}
+function times(data,i) {
+  return [...plan[i].times,...(data['extra'+i] || [])];
+}
+function readings(data,i,t) {
+  return [1,2,3].map(c=>data[[i,t,c]] ?? '');
+}
+export function Micropiles({theme,setTheme,close}) {
+  const [store,setStore] = useState(load);
+  const [selected,select] = useState(0);
+  const [index,go] = useState(0);
+  const data = store.records[selected];
+  const current = plan[index];
+  function save(records) {
+    try {
+      if (store.blocked) throw Error();
+      localStorage.setItem(key,JSON.stringify(records));
+      setStore({records});
+    } catch { setStore({...store,records,error:true}); }
+  }
+  function edit(field,value) {
+    save(store.records.map(r=>r.id===data.id ? {...r,[field]:value} : r));
+  }
+  function addTime() {
+    const last = times(data,index).at(-1);
+    const t = number(window.prompt('Minuti dal principio del gradino, oltre '+last,last+15));
+    if (t===null) return;
+    if (t<=last) return window.alert('Inserire un tempo crescente.');
+    edit('extra'+index,[...(data['extra'+index]||[]),t]);
+  }
+  return <main className="app-shell micro">
+    <Header micro {...{theme,setTheme}}/>
+    <nav className="palo-quick-nav">
+      <button onClick={close}>← Palo</button>
+      <button onClick={()=>{save([blank(),...store.records]);select(0);go(0)}}>+ Nuova prova</button>
+      <button onClick={()=>window.print()}>Stampa / PDF · tutti i cicli</button>
+    </nav>
+    <div className="screen">
+      {store.error || store.blocked ? <p role="alert" className="warning-box">Salvataggio non disponibile. Stampa prima di uscire.</p> :
+        <p>Archivio Micropali · salvataggio automatico solo su questo browser</p>}
+      <select aria-label="Archivio micropali" value={selected} onChange={e=>{select(+e.target.value);go(0)}}>
+        {store.records.map((r,i)=><option key={r.id} value={i}>{[r.Commessa,r.Micropalo,r.Data,r.id.slice(0,6)].filter(Boolean).join(' · ')}</option>)}
+      </select>
+      <div className="micro-fields">
+        {fields.map(f=><label key={f}>{f}{f.startsWith('P')?' (kN)':''}
+          <input type={f==='Data'?'date':'text'} inputMode={f.startsWith('P')?'decimal':undefined}
+            value={data[f]??''} aria-invalid={f.startsWith('P') && !(number(data[f])>0)}
+            onChange={e=>edit(f,e.target.value)}/></label>)}
+      </div>
+      <p>Schema da confermare · 6 h 40 min dalle letture, 6 h 55 min nel riepilogo. Ciclo 1 con scarico finale a 30′. Ciclo 2 con ritorni a zero ipotizzati. Ciclo 3 con 195′ elencati e 210′ dichiarati.</p>
+      <div className="palo-cycle-tabs">
+        {[1,2,3].map(c=><button key={c} className={current.cycle===c?'is-active':''} onClick={()=>go(plan.findIndex(s=>s.cycle===c))}>
+          <strong>Ciclo {c}</strong><small>{[135,70,195][c-1]} min</small></button>)}
+      </div>
+      <select aria-label="Gradino" value={index} onChange={e=>go(+e.target.value)}>
+        {plan.map((s,i)=><option key={i} value={i}>{i+1} · {s.label} · {times(data,i).filter(t=>mean(readings(data,i,t))!==null).length}/{times(data,i).length}</option>)}
+      </select>
+    </div>
+    {plan.map((s,i)=><section key={i} className={i===index?'sheet':'sheet paper'}>
+      <div className="paper">DISMAT · Micropali · Minuta di campo · {fields.map(f=>f+' '+(data[f]||'—')+(f.startsWith('P')?' kN':'')).join(' · ')}</div>
+      <h3>Ciclo {s.cycle} · {i+1}/25 · {s.label} · {format(target(s,data))} kN</h3>
+      <table><thead><tr>{['Min','C1','C2','C3','Media'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+        <tbody>{times(data,i).map(t=>{
+          const values=readings(data,i,t);
+          return <tr key={t}><td>{t}′</td>{values.map((v,j)=><td key={j}>
+            <span className="paper">{v||'—'}</span>
+            {i===index && <input className="screen" aria-label={'C'+(j+1)+' a '+t+' minuti'} inputMode="decimal" value={v}
+              aria-invalid={v!=='' && number(v)===null} onChange={e=>edit([i,t,j+1],e.target.value)}
+              onKeyDown={e=>{if(e.key==='Enter'){
+                const inputs=[...e.target.closest('table').querySelectorAll('input')];
+                inputs[inputs.indexOf(e.target)+1]?.focus();
+              }}}/>}</td>)}<td>{format(mean(values))}</td></tr>
+        })}</tbody></table>
+      <small>Letture e media in mm · tempi dal principio del gradino</small>
+    </section>)}
+    <div className="screen">
+      <div className="actions">
+        <button className="ghost" disabled={!index} onClick={()=>go(index-1)}>Precedente</button>
+        <button className="ghost" onClick={addTime}>+ Lettura</button>
+        <button disabled={index===plan.length-1} onClick={()=>go(index+1)}>Successivo →</button>
+      </div>
+      <p>Stabilizzazione e fine prova a cura del tecnico. Nessun arresto automatico o calcolo di Plim. Le righe aggiunte non modificano i tempi indicativi.</p>
+    </div>
+  </main>
+}

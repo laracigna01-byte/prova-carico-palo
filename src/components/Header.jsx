@@ -1,6 +1,6 @@
 import { useAuth } from "../security/AuthContext";
 
-export function Header({ theme, setTheme }) {
+export function Header({ theme, setTheme, micro = false }) {
   const { logout } = useAuth();
 
   return (
@@ -14,8 +14,8 @@ export function Header({ theme, setTheme }) {
       </div>
 
       <div className="header-title">
-        <b>Prova di carico statica assiale su palo</b>
-        <span>Acquisizione letture · prova su minuta · PDF responsive con foto e grafico</span>
+        <b>{micro ? "Prova di carico su micropalo" : "Prova di carico statica assiale su palo"}</b>
+        <span>{micro ? "Visita di collaudo 2 · 11 dicembre 2026" : "Acquisizione letture · prova su minuta · PDF responsive con foto e grafico"}</span>
       </div>
 
       <div className="header-actions">
